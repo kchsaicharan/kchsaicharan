@@ -1,0 +1,94 @@
+import bpy
+import random
+
+# Delete default objects
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete(use_global=False)
+
+# Ground plane
+bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, 0))
+ground = bpy.context.active_object
+ground.name = "Ground"
+
+# Function to create a simple house
+def create_house(x, y):
+    bpy.ops.mesh.primitive_cube_add(size=4, location=(x, y, 2))
+    base = bpy.context.active_object
+    base.scale.z = 1
+    bpy.ops.mesh.primitive_cone_add(radius1=3, depth=2, location=(x, y, 5))
+
+# Function to create a simple tree
+def create_tree(x, y):
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.3, depth=3, location=(x, y, 1.5))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.5, location=(x, y, 3.5))
+
+# Function to create simple car placeholder
+def create_car():
+    bpy.ops.mesh.primitive_cube_add(size=2, location=(0, 0, 1))
+    car = bpy.context.active_object
+    car.name = "Car"
+    car.scale = (1.5, 0.7, 0.5)
+    return car
+
+# Generate houses in a grid
+for i in range(-40, 50, 15):
+    for j in range(-40, 50, 15):
+        create_house(i, j)
+
+# Generate trees randomly
+for _ in range(30):
+    x = random.randint(-80, 80)
+    y = random.randint(-80, 80)
+    create_tree(x, y)
+
+# Create roads (simple crossing planes)
+for i in range(-80, 100, 20):
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(i, 0, 0.01))
+    road_x = bpy.context.active_object
+    road_x.scale = (0.05, 1, 1)
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, i, 0.01))
+    road_y = bpy.context.active_object
+    road_y.scale = (1, 0.05, 1)
+
+# === Create Race Path ===
+bpy.ops.curve.primitive_bezier_curve_add(location=(0, 0, 0))
+race_path = bpy.context.active_object
+race_path.name = "RacePath"
+
+# Edit path to make it longer
+bpy.ops.object.editmode_toggle()
+bpy.ops.transform.translate(value=(40, 0, 0))
+bpy.ops.object.editmode_toggle()
+
+# Duplicate and extend path for loop
+bpy.ops.object.editmode_toggle()
+bpy.ops.curve.subdivide(number_cuts=5)
+bpy.ops.transform.translate(value=(0, 40, 0))
+bpy.ops.object.editmode_toggle()
+
+# === Create Car and Animate ===
+car = create_car()
+
+# Add follow path constraint
+constraint = car.constraints.new('FOLLOW_PATH')
+constraint.target = race_path
+
+# Animate car along the path
+bpy.context.view_layer.objects.active = race_path
+bpy.ops.object.select_all(action='DESELECT')
+race_path.select_set(True)
+bpy.context.view_layer.objects.active = race_path
+
+bpy.ops.object.constraint_add_with_targets(type='FOLLOW_PATH')
+bpy.context.object.data.path_duration = 250  # frames for full path
+
+# Attach car to path
+bpy.context.view_layer.objects.active = car
+car.select_set(True)
+bpy.ops.object.parent_set(type='FOLLOW', keep_transform=True)
+
+# Set animation frames
+bpy.context.scene.frame_start = 1
+bpy.context.scene.frame_end = 250
+
+print("Community with racing car created! 🚗💨")
